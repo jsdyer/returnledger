@@ -1,93 +1,132 @@
-"""Exercise the built starter at a project subpath in Chromium."""
+"""Local-only test at the deployed subpath. Use --live for public verification with fake records."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
 from pathlib import Path
 import shutil
-import tempfile
 import sys
+import tempfile
 import threading
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from build import build
+KEY = 'coolcode:returnledger:records-v1'
 
 
-class QuietHandler(SimpleHTTPRequestHandler):
+class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
 
+def check(browser, url, width):
+    page = browser.new_page(viewport={'width': width, 'height': 895}, timezone_id='America/Halifax')
+    page.set_default_timeout(4500)
+    errors, dialogs, requests = [], [], []
+    page.on('pageerror', lambda x: errors.append(str(x)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+    page.on('request', lambda r: requests.append(r.url))
+    page.goto(url)
+    page.locator('#example').wait_for()
+    def saved():
+        return page.evaluate('key=>localStorage.getItem(key)', KEY)
+    def no_spill():
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+    def download(selector):
+        with page.expect_download() as result:
+            page.locator(selector).click()
+        return result.value.path().read_bytes()
+    def fill(key, value):
+        page.locator(f'[name="{key}"]').fill(value)
+    def screenshot(tag):
+        page.screenshot(path=str(ROOT / 'browser-checks' / f'{tag}-{width}.png'),full_page=True)
+
+    assert page.locator('#pending').inner_text() == '$74.50'
+    no_spill()
+    screenshot('example')
+    example_ics=download('#ics')
+    assert example_ics.count(b'BEGIN:VEVENT') == 3
+    page.locator('#items summary').first.click()
+    page.locator('#items .edit').first.click()
+    page.select_option('#status','received')
+    page.click('#apply')
+    assert page.locator('#pending').inner_text() == '$0.00'
+    assert saved() is None
+    page.click('#add')
+    name='<img src=x onerror="alert(1)">'
+    fill('name', name)
+    fill('store','Example Shop')
+    fill('purchased','2026-03-01')
+    fill('returns','2026-03-28')
+    fill('warranty','2027-03-01')
+    fill('price','59.99')
+    fill('notes','SecretSmokeNote\nEnd.')
+    fill('url','javascript:alert(1)')
+    no_spill()
+    page.click('#apply')
+    assert 'HTTPS' in page.locator('#formError').inner_text()
+    fill('url','https://example.org/returns')
+    png=page.locator('#title').screenshot()
+    page.locator('#photo').set_input_files({'name':'receipt.png','mimeType':'image/png','buffer':png})
+    page.click('#apply')
+    page.locator('#modal').wait_for(state='hidden')
+    assert page.locator('#items summary').count()==1 and saved() is None
+    assert page.locator('.identity strong').inner_text()==name and not page.locator('#items img').count()
+    no_spill()
+    page.click('#items summary')
+    assert page.locator('.policy').get_attribute('href')=='https://example.org/returns'
+    assert download('.receipt').startswith(bytes.fromhex('ffd8ff'))
+    page.fill('#query','unmatched')
+    assert page.locator('#empty').is_visible()
+    page.click('#reset')
+    page.click('#storeToggle')
+    assert json.loads(saved())['items'][0]['name']==name
+    page.reload()
+    page.locator('#items summary').wait_for()
+    assert page.locator('.identity strong').inner_text()==name
+    screenshot('purchase')
+    data=download('#backup')
+    assert len(json.loads(data)['items'])==1
+    output=download('#ics')
+    assert output.count(b'BEGIN:VEVENT')==2 and b'SecretSmokeNote' not in output
+    assert b'DTSTART;VALUE=DATE:20260328' in output
+    page.locator('#file').set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':b'[]'})
+    page.wait_for_timeout(100)
+    assert page.locator('#items summary').count()==1
+    assert any('No changes made' in x for x in dialogs)
+    page.click('#erase')
+    assert saved() is None
+    page.locator('#file').set_input_files({'name':'backup.json','mimeType':'application/json','buffer':data})
+    page.locator('#items summary').wait_for()
+    assert saved() is None
+    assert page.locator('.identity strong').inner_text()==name
+    page.click('#items summary')
+    page.click('.edit')
+    page.click('#remove')
+    assert page.locator('#items summary').count()==0
+    assert not any('SecretSmokeNote' in r or 'example.org' in r for r in requests)
+    assert not errors, errors
+    assert '1' not in dialogs
+    page.close()
+
+
 def main():
-    screenshots = ROOT / "browser-checks"
-    screenshots.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as temporary:
-        shutil.copytree(ROOT / "dist", Path(temporary) / "example-tool")
-        example = Path(temporary) / "preset-fixture"
-        example.mkdir()
-        shutil.copytree(ROOT / "web", example / "web")
-        shutil.copytree(ROOT / "examples/common-pages", example / "common-pages")
-        for name in ("tool.json", "README.md"):
-            shutil.copyfile(ROOT / name, example / name)
-        build(example)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=temporary))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+    (ROOT / 'browser-checks').mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+        shutil.copytree(ROOT / 'dist', Path(tmp) / 'returnledger')
+        server=ThreadingHTTPServer(('127.0.0.1',0), partial(Handler,directory=tmp))
+        threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
-            with sync_playwright() as p:
-                browser = p.chromium.launch()
-                page = browser.new_page(viewport={"width": 1280, "height": 1000})
-                errors = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").input_value() == "Halifax\nLangley\nHalifax\nVancouver"
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert "1 duplicate removed" in page.locator("#status").inner_text()
-                page.locator("#input").fill('<img src=x onerror="alert(1)">\n<img src=x onerror="alert(1)">')
-                assert page.locator("#output").input_value() == '<img src=x onerror="alert(1)">'
-                assert page.locator("img").count() == 0
-                page.locator("#clear").click()
-                assert page.locator("#output").input_value() == ""
-                assert "Paste one item per line" in page.locator("#status").inner_text()
-                page.locator("#sample").click()
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                page.screenshot(path=str(screenshots / "desktop.png"), full_page=True)
-                page.set_viewport_size({"width": 390, "height": 844})
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").bounding_box()["y"] < 844
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
-                page.goto(f"http://127.0.0.1:{server.server_port}/preset-fixture/dist/remove-duplicate-cities/")
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.locator("#input").fill("Surrey\nSurrey\nOttawa")
-                assert page.locator("#output").input_value() == "Surrey\nOttawa"
-                page.get_by_role("button", name="Restore example").click()
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                for mode in ("light", "dark"):
-                    page.emulate_media(color_scheme=mode)
-                    for theme in ("forest", "clay", "orchid", "lagoon", "cobalt"):
-                        ratios = page.evaluate("""theme => {
-                          document.documentElement.dataset.theme = theme;
-                          function luminance(rgb) {
-                            const values = rgb.match(/[0-9]+/g).slice(0,3).map(n => n/255)
-                              .map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
-                            return .2126*values[0]+.7152*values[1]+.0722*values[2];
-                          }
-                          return [['body','body'],['#status','section'],['#input','#input'],['#sample','#sample']]
-                            .map(([fg,bg]) => {
-                              const a=luminance(getComputedStyle(document.querySelector(fg)).color);
-                              const b=luminance(getComputedStyle(document.querySelector(bg)).backgroundColor);
-                              return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-                            });
-                        }""", theme)
-                        assert min(ratios) >= 4.5, (theme, mode, ratios)
-                assert not errors, errors
-                browser.close()
-            print("Browser checks passed: project subpath, sample, clear, safe text and mobile layout")
+            url = 'https://coolcode.ca/returnledger/' if '--live' in sys.argv else f'http://127.0.0.1:{server.server_port}/returnledger/'
+            browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
+            for width in (1280, 360):
+                check(browser,url,width)
+                print('Passed',width,url)
+            browser.close()
         finally:
             server.shutdown()
+            server.server_close()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

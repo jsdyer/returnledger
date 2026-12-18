@@ -1,40 +1,127 @@
 <!doctype html>
-<html lang="en-CA" data-theme="forest">
+<html lang="en-CA" data-theme="orchid">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="{{DESCRIPTION}}">
-  <title>{{TITLE}} · CoolCode</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.mjs"></script>
-  {{VISIT_COUNTER}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="{{DESCRIPTION}}">
+<meta name="referrer" content="no-referrer">
+<title>Track returns, refunds and warranties · CoolCode</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+{{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
-  <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
-  <main id="main">
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <section aria-labelledby="example-title">
-      <h2 id="example-title">Remove duplicate lines</h2>
-      <p>Edit the city names or paste your own list, one item per line. The first copy of each line keeps its place.</p>
-      <p id="status" role="status" aria-live="polite">3 unique lines. 1 duplicate removed.</p>
-      <div class="panels">
-        <div><label for="input">Original lines</label><textarea id="input" rows="5" maxlength="100000" spellcheck="false" placeholder="Paste one item per line">Halifax
-Langley
-Halifax
-Vancouver</textarea></div>
-        <div><label for="output">Cleaned lines</label><textarea id="output" rows="5" readonly spellcheck="false">Halifax
-Langley
-Vancouver</textarea></div>
-      </div>
-      <div class="actions"><button id="sample" type="button">Restore example</button><button id="clear" type="button">Clear</button><button id="copy" type="button" hidden>Copy result</button></div>
-      <noscript><p>This tool needs JavaScript to process your text. The source is available above.</p></noscript>
-    </section>
-    <!-- common-use-links -->
-    <aside aria-label="Privacy"><strong>Stays on your device.</strong> The browser processes your text in this tab. Reloading clears it.</aside>
-  </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
-</body>
-</html>
+<a class="skip" href="#main">Skip to ledger</a>
+<header class="mast"><div class="wrap">
+<nav class="topline"><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="#privacy">Privacy &amp; backups</a></nav>
+<div class="heading">
+<div>
+<h1>{{TITLE}}</h1>
+<p class="intro">See what to send back, which refunds to check and when a warranty ends.</p>
+{{COMMITMENTS}}
+</div>
+<svg class="parcel" aria-hidden="true" viewBox="0 0 226 150" fill="none" stroke="#231945" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<ellipse cx="111" cy="131" rx="96" ry="13" fill="#231945"/>
+<g transform="rotate(8 160 64)">
+<path d="M124 13h65v87l-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-6-4-6 4-5-4z" fill="#fffbeb"/>
+<path d="M136 25h29m-29 10h41m-41 8h10m6 0h25m-41 8h41m-41 8h41m-41 8h41"/>
+</g>
+<path d="M40 46l76-19 60 22-75 23z" fill="#f4dbaf"/>
+<path d="M40 46l61 26v63l-61-28z" fill="#d3a3ed"/>
+<path d="M101 72l75-23v63l-75 23z" fill="#b297ef"/>
+<path d="M62 40l18-4 62 24v25l-9-3-9 8V65z" fill="#d8fc76"/>
+<path d="M80 83l-17-7c-10-4-13 9-3 14l16 7m-8-11 8 11-9 5" stroke-width="4"/>
+<path d="M149 105l16-5m-12-2 12-4"/>
+<path d="M14 39h10m-5-5v10m184 42h16m-8-8v16" stroke="#d8fc76"/>
+</svg>
+</div>
+</div></header>
+<main id="main" class="wrap" data-no-coolcode-discovery>
+<noscript>This ledger needs JavaScript. Your records stay on this device unless you export them or open an external link.</noscript>
+<div class="stats" aria-label="Whole ledger totals">
+<div><span>Refunds pending · CAD</span><strong id="pending">$0.00</strong><small id="unknown"></small></div>
+<div><span id="dueLabel">Due soon</span><strong id="soon">0</strong></div>
+<div><span>Past due</span><strong id="overdue">0</strong></div>
+</div>
+<div class="workspace">
+<section class="ledger" aria-labelledby="ledgerName">
+<div class="toolbar"><h2 id="ledgerName">Purchases</h2><button id="add" class="primary">+ Add purchase</button></div>
+<div id="example" class="banner" hidden><span><b>Example ledger.</b> Try editing a sample. Your first purchase starts a separate list.</span><button id="new">Start empty</button></div>
+<div class="filters">
+<label class="search"><span class="sr">Find an item, store or note</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg><input type="search" id="query" autocomplete="off" spellcheck="false" placeholder="Item, store or note"></label>
+<label><span class="sr">Filter purchases</span><select id="filter">
+<option value="all">All purchases</option><option value="attention">Due soon or past</option><option value="return">Possible returns</option><option value="waiting">Awaiting refund</option><option value="warranty">Warranties</option><option value="done">Settled</option></select></label>
+</div>
+<div class="sub"><span id="count" role="status"></span><span>Next date first</span></div>
+<div id="items"></div>
+<div id="empty" hidden><p id="emptyText"></p><button id="reset">Clear filters</button></div>
+</section>
+<aside class="side">
+<section id="privacy">
+<h2>Keep your ledger</h2>
+<p id="saveState"></p>
+<button id="storeToggle">Save in this browser</button>
+<p class="hint">Saved records are unencrypted. Anyone using this browser profile or scripts on coolcode.ca could access them. Clearing site data removes them.</p>
+<div class="buttonPair"><button id="backup">Back up</button><button id="restore">Restore</button></div>
+<input hidden id="file" type="file" accept=".json,application/json">
+<p class="hint">JSON backups include notes and receipt photos. Store them privately.</p>
+<button id="erase" class="textbutton">Clear my ledger</button>
+</section>
+<section>
+<h2>Calendar</h2>
+<p id="icalInfo"></p>
+<button id="ics">Export deadlines (.ics)</button>
+<p class="hint">Events include item names and dates. Import them into a calendar you trust and set alerts there. This page sends no reminders.</p>
+<a href="https://coolcode.ca/calendarrepair/" target="_blank" rel="noopener noreferrer">Check a file in Calendar Repair ↗</a>
+</section>
+</aside>
+</div>
+<div id="notice" role="status" hidden></div>
+<!-- common-use-links -->
+<details class="how"><summary>How do the totals and dates work?</summary>
+<p>Totals cover the whole ledger in Canadian dollars, even while searching. Pending adds only the refund amounts for items awaiting credit. Enter the balance still owed if part has arrived. Missing amounts are flagged separately.</p>
+<p>Each item counts once by its earliest active date, using your device’s local calendar. Due soon includes today. Deciding keeps both the return and warranty dates active. To send back uses the return date, Awaiting refund uses the check date and Keeping uses the warranty date. Refund received and Closed retire every date. Other dates stay available when you edit.</p>
+<p>Use the seller’s actual dates and check any time-of-day or shipping cutoffs. Past due means a date has passed while the item is still open. No seller policies, rights or outcomes are inferred.</p>
+<p>Your entries are processed here. Opening a policy link visits the site shown. Sitewide search and aggregate visit counts are separate from ledger entries. Avoid sensitive information such as card numbers.</p>
+</details>
+</main>
+<footer class="wrap foot"><span>By Jeffrey Dyer</span><a href="{{SOURCE_URL}}">Source &amp; instructions</a>{{ISSUE_LINK}}</footer>
+<dialog id="modal" aria-labelledby="title">
+<form id="entry" autocomplete="off">
+<div class="toolbar"><h2 id="title">Add purchase</h2><button id="close" type="button" aria-label="Close editor">×</button></div>
+<p id="scope"></p>
+<div class="fields">
+<label>Item<input name="name" required maxlength="100" autofocus placeholder="Rain jacket"></label>
+<label>Store<input name="store" required maxlength="100" placeholder="Shop name"></label>
+<label>Purchase date<input name="purchased" type="date" required min="1000-01-01" max="9999-12-31"></label>
+<label>Price (CAD)<input name="price" inputmode="decimal" maxlength="11" placeholder="0.00"></label>
+<label>Status<select name="status" id="status"></select></label>
+<label>Refund amount (CAD)<input name="refund" inputmode="decimal" maxlength="11" placeholder="If known"></label>
+</div>
+<h3>Dates from your records</h3>
+<p class="hint" id="activeHelp"></p>
+<div class="fields dates">
+<label>Return by<input type="date" name="returns"></label>
+<label>Check refund<input type="date" name="promised"></label>
+<label>Warranty ends<input type="date" name="warranty"></label>
+</div>
+<label>Seller’s policy link<input name="url" type="url" maxlength="1000" placeholder="https://…"></label>
+<label>Notes<textarea name="notes" rows="2" maxlength="3000" spellcheck="false" placeholder="Tracking reference, last contact or next step"></textarea></label>
+<label>Receipt photo (optional)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<p class="hint" id="photoHint"></p>
+<div id="storedPhoto" hidden><a download="receipt.jpg" id="photoLink">Download saved photo</a> <button type="button" class="textbutton" id="detach">Remove photo</button></div>
+<p id="formError" role="alert"></p>
+<div class="actions"><button type="button" class="textbutton" id="remove">Delete</button><button id="cancel" type="button">Cancel</button><button id="apply" class="primary" type="submit">Save entry</button></div>
+</form>
+</dialog>
+<template id="record">
+<details class="item">
+<summary><span class="date"><span></span><b></b></span>
+<span class="identity"><strong></strong><span class="store"></span><span class="stage"></span></span>
+<span class="next"><b></b><span></span></span><span class="chevron" aria-hidden="true">⌄</span></summary>
+<div class="details"><p class="purchase"></p><p class="notes"></p>
+<div class="links"><a class="policy" target="_blank" rel="noopener noreferrer">Seller policy ↗</a><a class="receipt" download="receipt.jpg">Receipt photo</a><button class="edit">Edit entry</button></div></div>
+</details>
+</template>
+</body></html>

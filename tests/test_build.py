@@ -101,6 +101,7 @@ class BuildTests(unittest.TestCase):
             "fragment": "<p>Example</p>",
         }.items():
             (folder / (name + ".html")).write_text(markup)
+        self.edit(id="coolcode-tool-template", url="/coolcode-tool-template/", source="https://github.com/jsdyer/coolcode-tool-template")
         build(self.root)
         out = self.root / "dist" / "records"
         self.assertNotIn("tool-finder.js", (out / "index.html").read_text())

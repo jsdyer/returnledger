@@ -1,16 +1,27 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "returnledger",
+  "title": "Return Ledger",
+  "description": "Track return windows, expected refunds and warranty dates. Export deadlines to your calendar or keep a private backup.",
+  "category": "money",
+  "tags": [
+    "returns",
+    "refunds",
+    "warranties",
+    "purchases",
+    "receipt photos",
+    "calendar",
+    "ICS",
+    "deadlines",
+    "shopping",
+    "local backup"
+  ],
+  "icon": "receipt-text",
+  "url": "/returnledger/",
+  "source": "https://github.com/jsdyer/returnledger",
   "hosting": "project",
   "access": "browser",
   "data_info": {
     "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "detail": "Your entries and optional receipt photos are processed locally. Saving on this browser is optional."
   }
 }

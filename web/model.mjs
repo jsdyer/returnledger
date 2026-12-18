@@ -1,7 +1,145 @@
-// Keep transformations separate from the DOM so they can be tested directly.
-export function cleanLines(text) {
-  if (typeof text !== 'string') throw new TypeError('Expected text');
-  const lines = text.split(/\r\n|\r|\n/).map(line => line.trim()).filter(Boolean);
-  const unique = [...new Set(lines)];
-  return { text: unique.join('\n'), count: unique.length, removed: lines.length - unique.length };
+import {limits, samples} from './config.mjs';
+
+export const storageKey = 'coolcode:returnledger:records-v1';
+export const statuses = {
+  decide:'Deciding', send:'To send back', waiting:'Awaiting refund',
+  kept:'Keeping', received:'Refund received', closed:'Closed'
+};
+export const dateLabels = {returns:'Return by', promised:'Check refund', warranty:'Warranty ends'};
+const day = 86400000;
+export function today(now = new Date()) {
+  return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
+}
+export function shift(date, delta) {
+  return new Date(Date.parse(date) + delta*day).toISOString().slice(0,10);
+}
+export const days = (date, base) => (Date.parse(date) - Date.parse(base))/day;
+export const money = cents => new Intl.NumberFormat('en-CA',{style:'currency',currency:'CAD'}).format(cents/100);
+export function cents(value) {
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(value)) throw Error('Enter a Canadian dollar amount with up to eight digits and two decimals.');
+  const [units, fraction=''] = value.split('.');
+  return Number(units)*100 + Number(fraction.padEnd(2,'0'));
+}
+
+export function validate(input) {
+  const record = {};
+  for(const [key,max] of Object.entries({id:64,name:100,store:100,status:12,purchased:10,returns:10,promised:10,
+    warranty:10,price:11,refund:11,url:1000,notes:3000,receipt:4000000})) {
+    const t=input?.[key];
+    if(typeof t!=='string' || t.length>max || /[\x00-\x08\x0B-\x1F\x7F]/.test(t) ||
+       (key!=='notes' && /[\t\n]/.test(t))) throw Error('Invalid or missing field — '+key+'.');
+    record[key]=t.trim();
+  }
+  const r=record;
+  if(!/^[a-zA-Z0-9-]+$/.test(r.id) || !Object.hasOwn(statuses,r.status)) throw Error('Invalid item ID or status.');
+  if(!r.name || !r.store) throw Error('Give the item and store a name.');
+  if(!r.purchased) throw Error('Choose a purchase date.');
+  for(const key of ['purchased',...Object.keys(dateLabels)]) {
+    const value=r[key];
+    if(value && (!/^[1-9]\d{3}-\d\d-\d\d$/.test(value) || !Number.isFinite(Date.parse(value)) || shift(value,0)!==value))
+      throw Error('Use a real calendar date and a four-digit year.');
+    if(value && value<r.purchased) throw Error(dateLabels[key]+' cannot be before the purchase date.');
+  }
+  if(r.price) cents(r.price);
+  if(r.refund) cents(r.refund);
+  if(r.url) {
+    const link=URL.canParse(r.url) && new URL(r.url);
+    if(!link || link.protocol!=='https:' || link.username || link.password || !/^https:\/\//i.test(r.url))
+      throw Error('Use a full HTTPS policy link without a login.');
+  }
+  if(r.receipt && (!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(r.receipt) ||
+     r.receipt.split(',')[1].length%4)) throw Error('Invalid receipt photo.');
+  return r;
+}
+
+export function blank(id, base) {
+  return {id,name:'',store:'',status:'decide',purchased:base,price:'',refund:'',url:'',returns:'',promised:'',warranty:'',notes:'',receipt:''};
+}
+export function example(base,list=samples) {
+  return list.map((sample,i)=>{
+    const r={...blank('example-'+i,base),...sample};
+    for(const k of ['purchased', ...Object.keys(dateLabels)]) if(typeof r[k]==='number') r[k]=shift(base,r[k]);
+    return validate(r);
+  });
+}
+export const finished = item => ['closed','received'].includes(item.status);
+export function deadlines(item) {
+  const keys={decide:['returns','warranty'],send:['returns'],waiting:['promised'],kept:['warranty'],closed:[],received:[]};
+  return keys[item.status].filter(k=>item[k]).map(k=>({key:k,date:item[k],label:dateLabels[k]})).sort((a,b)=>a.date.localeCompare(b.date));
+}
+export function totals(items,base) {
+  let pending=0, unknown=0, soon=0, overdue=0;
+  for(const i of items) {
+    if(i.status==='waiting') {
+      if(i.refund) pending+=cents(i.refund);
+      else unknown++;
+    }
+    const first=deadlines(i)[0];
+    if(!first) continue;
+    const left=days(first.date,base);
+    if(left<0) overdue++;
+    else if(left<=limits.soon) soon++;
+  }
+  return {pending,unknown,soon,overdue};
+}
+
+export function select(items,filter,term,base) {
+  const test=i=>{
+    const next=deadlines(i)[0];
+    switch(filter) {
+      case 'attention':return next && days(next.date,base)<=limits.soon;
+      case 'return':return ['decide','send'].includes(i.status);
+      case 'waiting':return i.status==='waiting';
+      case 'warranty':return deadlines(i).some(d=>d.key==='warranty');
+      case 'done':return finished(i);
+      default:return true;
+    }
+  };
+  const sortDate=i=>deadlines(i)[0]?.date || (finished(i)?'z':'y');
+  return items.filter(i=>test(i) && [i.name,i.store,i.notes].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
+    .sort((a,b)=>sortDate(a).localeCompare(sortDate(b)) || b.purchased.localeCompare(a.purchased));
+}
+
+export function backup(items) {
+  if(items.length>limits.items) throw Error('The ledger holds up to '+limits.items+' entries.');
+  const text=JSON.stringify({format:'coolcode-returnledger',version:1,items});
+  if(new TextEncoder().encode(text).length>limits.backupBytes) throw Error('Backup limit reached. Remove a receipt photo and try again.');
+  return text;
+}
+export function restore(text) {
+  if(new TextEncoder().encode(text).length>limits.backupBytes) throw Error('The file is too large for this ledger.');
+  let data;
+  try {data=JSON.parse(text)} catch {throw Error('Choose a Return Ledger JSON backup.')}
+  if(data?.format!=='coolcode-returnledger' || data.version!==1 || !Array.isArray(data.items) || data.items.length>limits.items)
+    throw Error('Unsupported backup. Choose a Return Ledger v1 JSON file.');
+  const items=data.items.map(validate);
+  if(new Set(items.map(item=>item.id)).size!==items.length) throw Error('Backup contains repeated item IDs.');
+  return items;
+}
+
+// RFC 5545 content lines count bytes, including the continuation space.
+function fold(line) {
+  let result='', bytes=0;
+  const enc=new TextEncoder();
+  for(const ch of line) {
+    const size=enc.encode(ch).length;
+    if(bytes+size>75) { result+='\r\n '; bytes=1; }
+    result+=ch;
+    bytes+=size;
+  }
+  return result;
+}
+export function calendar(items,now=new Date()) {
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoolCode.ca//Return Ledger//EN','CALSCALE:GREGORIAN'];
+  const stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  for(const i of items) {
+    const title=i.name.replace(/[\\;,]/g,c=>'\\'+c);
+    for(const d of deadlines(i)) {
+      lines.push('BEGIN:VEVENT','UID:'+i.id+'-'+d.key+'@returnledger.coolcode.ca','DTSTAMP:'+stamp,
+        'DTSTART;VALUE=DATE:'+d.date.replaceAll('-',''),'SUMMARY:'+d.label+' — '+title,
+        'CLASS:PRIVATE','TRANSP:TRANSPARENT','END:VEVENT');
+    }
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(fold).join('\r\n')+'\r\n';
 }
