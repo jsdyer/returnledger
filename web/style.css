@@ -154,3 +154,8 @@ body,.mast,.stats,.date,.item .date,.ledger,.stage{background:white;color:#111;b
 .workspace{display:block}.item{break-inside:avoid}
 .side,button,.filters,.how,.foot,.topline,.parcel,.chevron,.links,#notice,dialog,.skip,[data-coolcode-commitments]{display:none!important}
 }
+.offer{margin:1.2rem 0;padding:12px 16px;min-width:0;border:1px solid #a38bca;background:#f6f1ff;border-radius:12px}
+.offer legend{font-weight:750;color:#432563}
+.offer input,.offer select{min-width:0;width:100%}
+.offer output,.offer-result{display:block;background:#e4f9ba;border-radius:6px;color:#253112;padding:.6rem;margin-top:.6rem;font-weight:650;overflow-wrap:anywhere}
+.offer output:empty,.offer-result[hidden]{display:none}

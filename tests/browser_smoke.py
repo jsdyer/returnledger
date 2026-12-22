@@ -60,6 +60,12 @@ def check(browser, url, width):
     fill('returns','2026-03-28')
     fill('warranty','2027-03-01')
     fill('price','59.99')
+    fill('review','2026-03-11')
+    fill('currentPrice','49.99')
+    fill('sku','FIELD-27')
+    assert 'Confirm' in page.locator('#offerPreview').inner_text()
+    page.select_option('[name=match]','same')
+    assert '$10.00' in page.locator('#offerPreview').inner_text()
     fill('notes','SecretSmokeNote\nEnd.')
     fill('url','javascript:alert(1)')
     no_spill()
@@ -75,6 +81,11 @@ def check(browser, url, width):
     no_spill()
     page.click('#items summary')
     assert page.locator('.policy').get_attribute('href')=='https://example.org/returns'
+    assert '$10.00' in page.locator('.offer-result').inner_text()
+    assert page.locator('#pending').inner_text() == '$0.00'
+    page.fill('#query','FIELD-27')
+    assert page.locator('#items summary').count()==1
+    page.click("#items summary")
     assert download('.receipt').startswith(bytes.fromhex('ffd8ff'))
     page.fill('#query','unmatched')
     assert page.locator('#empty').is_visible()
@@ -88,7 +99,8 @@ def check(browser, url, width):
     data=download('#backup')
     assert len(json.loads(data)['items'])==1
     output=download('#ics')
-    assert output.count(b'BEGIN:VEVENT')==2 and b'SecretSmokeNote' not in output
+    assert b'DTSTART;VALUE=DATE:20260311' in output and b'FIELD-27' not in output
+    assert output.count(b'BEGIN:VEVENT')==3 and b'SecretSmokeNote' not in output
     assert b'DTSTART;VALUE=DATE:20260328' in output
     page.locator('#file').set_input_files({'name':'invalid.json','mimeType':'application/json','buffer':b'[]'})
     page.wait_for_timeout(100)

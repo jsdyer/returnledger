@@ -1,6 +1,6 @@
 import {limits} from './config.mjs';
 import {today, days, money, cents, blank, example, validate, totals, select, statuses, deadlines,
-  finished, backup, restore, calendar, storageKey} from './model.mjs';
+  finished, backup, restore, calendar, storageKey, offerText} from './model.mjs';
 
 const $=id=>document.getElementById(id);
 const form=$('entry');
@@ -57,6 +57,10 @@ function itemView(item,base) {
   if(item.refund) facts.push('Refund '+money(cents(item.refund)));
   facts.push(...active.map(d=>d.label+' '+dateText(d.date)));
   find('.purchase').textContent=facts.join(' · ');
+  const offer=find('.offer-result');
+  const channel={store:'In store',online:'Online',marketplace:'Marketplace',other:'Other channel'};
+  offer.textContent=[item.sku&&'SKU '+item.sku,channel[item.channel],item.currentPrice&&'New price '+money(cents(item.currentPrice)),offerText(item)].filter(Boolean).join(' · ');
+  offer.hidden=!offer.textContent;
   find('.notes').textContent=item.notes;
   find('.policy').hidden=!item.url;
   if(item.url) {
@@ -144,15 +148,23 @@ function openItem(item) {
   $('storedPhoto').hidden=!record.receipt;
   $('photoLink').href=record.receipt||'#';
   updateHints();
+  previewOffer();
   $('modal').showModal();
   $('modal').scrollTop=0;
 }
+function previewOffer(){
+  try{
+    const values=Object.fromEntries(['price','currentPrice','match'].map(k=>[k,form.elements.namedItem(k).value.trim()]));
+    $('offerPreview').textContent=offerText(values);
+  }catch{$('offerPreview').textContent='Check both prices and use up to two decimal places.';}
+}
+form.addEventListener('input',previewOffer);
 function updateHints(){
   $('activeHelp').textContent={
-    decide:'Return and warranty dates are active. Use the seller’s dates.',
+    decide:'Return, price check and warranty dates are active. Use the seller’s dates.',
     send:'Only Return by is active. Enter the shipping or drop-off deadline.',
     waiting:'Only Check refund is active. Enter a promised credit date or the day to follow up.',
-    kept:'Only Warranty ends is active.',
+    kept:'Price checks and the warranty date are active.',
     closed:'Closed entries have no active dates.',
     received:'Received refunds leave the pending total. All dates retire.'
   }[$('status').value];

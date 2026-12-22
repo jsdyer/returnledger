@@ -49,9 +49,9 @@
 <div class="toolbar"><h2 id="ledgerName">Purchases</h2><button id="add" class="primary">+ Add purchase</button></div>
 <div id="example" class="banner" hidden><span><b>Example ledger.</b> Try editing a sample. Your first purchase starts a separate list.</span><button id="new">Start empty</button></div>
 <div class="filters">
-<label class="search"><span class="sr">Find an item, store or note</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg><input type="search" id="query" autocomplete="off" spellcheck="false" placeholder="Item, store or note"></label>
+<label class="search"><span class="sr">Find an item, store or note</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg><input type="search" id="query" autocomplete="off" spellcheck="false" placeholder="Item, store, SKU or note"></label>
 <label><span class="sr">Filter purchases</span><select id="filter">
-<option value="all">All purchases</option><option value="attention">Due soon or past</option><option value="return">Possible returns</option><option value="waiting">Awaiting refund</option><option value="warranty">Warranties</option><option value="done">Settled</option></select></label>
+<option value="all">All purchases</option><option value="attention">Due soon or past</option><option value="return">Possible returns</option><option value="waiting">Awaiting refund</option><option value="review">Price checks</option><option value="warranty">Warranties</option><option value="done">Settled</option></select></label>
 </div>
 <div class="sub"><span id="count" role="status"></span><span>Next date first</span></div>
 <div id="items"></div>
@@ -69,7 +69,7 @@
 <button id="erase" class="textbutton">Clear my ledger</button>
 </section>
 <section>
-<h2>Calendar</h2>
+<h2>Calendar</h2><p class="hint">Watching for a price drop? Add a price check to a purchase. Its reminder is separate from the return deadline.</p>
 <p id="icalInfo"></p>
 <button id="ics">Export deadlines (.ics)</button>
 <p class="hint">Events include item names and dates. Import them into a calendar you trust and set alerts there. This page sends no reminders.</p>
@@ -81,7 +81,7 @@
 <!-- common-use-links -->
 <details class="how"><summary>How do the totals and dates work?</summary>
 <p>Totals cover the whole ledger in Canadian dollars, even while searching. Pending adds only the refund amounts for items awaiting credit. Enter the balance still owed if part has arrived. Missing amounts are flagged separately.</p>
-<p>Each item counts once by its earliest active date, using your device’s local calendar. Due soon includes today. Deciding keeps both the return and warranty dates active. To send back uses the return date, Awaiting refund uses the check date and Keeping uses the warranty date. Refund received and Closed retire every date. Other dates stay available when you edit.</p>
+<p>Each item counts once by its earliest active date, using your device’s local calendar. Due soon includes today. Deciding keeps the return and warranty dates active. Deciding and Keeping also track an optional price review. Enter the seller’s actual window yourself. A possible difference is excluded from refunds pending. To send back uses the return date, Awaiting refund uses the check date and Keeping uses the warranty date. Refund received and Closed retire every date. Other dates stay available when you edit.</p>
 <p>Use the seller’s actual dates and check any time-of-day or shipping cutoffs. Past due means a date has passed while the item is still open. No seller policies, rights or outcomes are inferred.</p>
 <p>Your entries are processed here. Opening a policy link visits the site shown. Sitewide search and aggregate visit counts are separate from ledger entries. Avoid sensitive information such as card numbers.</p>
 </details>
@@ -106,6 +106,18 @@
 <label>Check refund<input type="date" name="promised"></label>
 <label>Warranty ends<input type="date" name="warranty"></label>
 </div>
+<fieldset class="offer"><legend>Price adjustment · optional</legend>
+<p class="hint">Use prices for the same quantity on the same tax basis. Enter your own reminder date after checking the store’s policy.</p>
+<div class="fields">
+<label>Check price on<input type="date" name="review"></label>
+<label>New price (CAD)<input name="currentPrice" maxlength="11" inputmode="decimal" placeholder="0.00"></label>
+<label>Item number or SKU<input name="sku" maxlength="70"></label>
+<label>Purchase channel<select name="channel"><option value="">Unknown</option><option value="store">In store</option><option value="online">Online</option><option value="marketplace">Marketplace</option><option value="other">Other</option></select></label>
+</div>
+<label>Same seller, item and channel?<select name="match"><option value="">Still checking</option><option value="same">Yes, all three match</option><option value="different">No, something differs</option></select></label>
+<output id="offerPreview" role="status"></output>
+<p class="hint">Keep the date and source of the offer in Notes. Clear the check date after reviewing it. A discount is never added to refunds automatically.</p>
+</fieldset>
 <label>Seller’s policy link<input name="url" type="url" maxlength="1000" placeholder="https://…"></label>
 <label>Notes<textarea name="notes" rows="2" maxlength="3000" spellcheck="false" placeholder="Tracking reference, last contact or next step"></textarea></label>
 <label>Receipt photo (optional)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
@@ -120,7 +132,7 @@
 <summary><span class="date"><span></span><b></b></span>
 <span class="identity"><strong></strong><span class="store"></span><span class="stage"></span></span>
 <span class="next"><b></b><span></span></span><span class="chevron" aria-hidden="true">⌄</span></summary>
-<div class="details"><p class="purchase"></p><p class="notes"></p>
+<div class="details"><p class="purchase"></p><p class="offer-result" hidden></p><p class="notes"></p>
 <div class="links"><a class="policy" target="_blank" rel="noopener noreferrer">Seller policy ↗</a><a class="receipt" download="receipt.jpg">Receipt photo</a><button class="edit">Edit entry</button></div></div>
 </details>
 </template>

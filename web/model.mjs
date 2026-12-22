@@ -5,7 +5,7 @@ export const statuses = {
   decide:'Deciding', send:'To send back', waiting:'Awaiting refund',
   kept:'Keeping', received:'Refund received', closed:'Closed'
 };
-export const dateLabels = {returns:'Return by', promised:'Check refund', warranty:'Warranty ends'};
+export const dateLabels = {returns:'Return by', promised:'Check refund', warranty:'Warranty ends',review:'Check price'};
 const day = 86400000;
 export function today(now = new Date()) {
   return [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
@@ -24,8 +24,9 @@ export function cents(value) {
 export function validate(input) {
   const record = {};
   for(const [key,max] of Object.entries({id:64,name:100,store:100,status:12,purchased:10,returns:10,promised:10,
-    warranty:10,price:11,refund:11,url:1000,notes:3000,receipt:4000000})) {
-    const t=input?.[key];
+    review:10,currentPrice:11,sku:70,channel:20,match:12,warranty:10,price:11,refund:11,url:1000,notes:3000,receipt:4000000})) {
+    const optional=['review','currentPrice','sku','channel','match'].includes(key);
+    const t=optional && input?.[key]===undefined ? '' : input?.[key];
     if(typeof t!=='string' || t.length>max || /[\x00-\x08\x0B-\x1F\x7F]/.test(t) ||
        (key!=='notes' && /[\t\n]/.test(t))) throw Error('Invalid or missing field — '+key+'.');
     record[key]=t.trim();
@@ -42,6 +43,9 @@ export function validate(input) {
   }
   if(r.price) cents(r.price);
   if(r.refund) cents(r.refund);
+  if(r.currentPrice)cents(r.currentPrice);
+  if(!['','store','online','marketplace','other'].includes(r.channel) ||
+     !['','same','different'].includes(r.match))throw Error('Check the purchase channel and offer match.');
   if(r.url) {
     const link=URL.canParse(r.url) && new URL(r.url);
     if(!link || link.protocol!=='https:' || link.username || link.password || !/^https:\/\//i.test(r.url))
@@ -53,7 +57,7 @@ export function validate(input) {
 }
 
 export function blank(id, base) {
-  return {id,name:'',store:'',status:'decide',purchased:base,price:'',refund:'',url:'',returns:'',promised:'',warranty:'',notes:'',receipt:''};
+  return {id,name:'',store:'',status:'decide',purchased:base,price:'',refund:'',url:'',returns:'',promised:'',warranty:'',review:'',currentPrice:'',sku:'',channel:'',match:'',notes:'',receipt:''};
 }
 export function example(base,list=samples) {
   return list.map((sample,i)=>{
@@ -64,7 +68,7 @@ export function example(base,list=samples) {
 }
 export const finished = item => ['closed','received'].includes(item.status);
 export function deadlines(item) {
-  const keys={decide:['returns','warranty'],send:['returns'],waiting:['promised'],kept:['warranty'],closed:[],received:[]};
+  const keys={decide:['returns','warranty','review'],send:['returns'],waiting:['promised'],kept:['warranty','review'],closed:[],received:[]};
   return keys[item.status].filter(k=>item[k]).map(k=>({key:k,date:item[k],label:dateLabels[k]})).sort((a,b)=>a.date.localeCompare(b.date));
 }
 export function totals(items,base) {
@@ -90,13 +94,14 @@ export function select(items,filter,term,base) {
       case 'attention':return next && days(next.date,base)<=limits.soon;
       case 'return':return ['decide','send'].includes(i.status);
       case 'waiting':return i.status==='waiting';
+      case 'review':return deadlines(i).some(d=>d.key==='review');
       case 'warranty':return deadlines(i).some(d=>d.key==='warranty');
       case 'done':return finished(i);
       default:return true;
     }
   };
   const sortDate=i=>deadlines(i)[0]?.date || (finished(i)?'z':'y');
-  return items.filter(i=>test(i) && [i.name,i.store,i.notes].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
+  return items.filter(i=>test(i) && [i.name,i.store,i.notes,i.sku].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
     .sort((a,b)=>sortDate(a).localeCompare(sortDate(b)) || b.purchased.localeCompare(a.purchased));
 }
 
@@ -142,4 +147,13 @@ export function calendar(items,now=new Date()) {
   }
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n')+'\r\n';
+}
+
+export function offerText(item){
+  if(!item.currentPrice)return '';
+  if(!item.price)return 'Add the original price to compare.';
+  const difference=cents(item.price)-cents(item.currentPrice);
+  if(item.match==='different')return 'The offers differ. Check the seller’s matching rules.';
+  if(item.match!=='same')return 'Confirm the seller, item and purchase channel to compare.';
+  return difference>0?'Possible difference '+money(difference)+' · Check the policy and deadline.':'No price drop on these figures.';
 }

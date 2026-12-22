@@ -65,3 +65,7 @@ python3 -m http.server 8000 --directory dist
 Open http://localhost:8000/ for local preview. For an installed Chromium set `CHROMIUM_PATH` to the executable. The UI tests exercise a project subpath at desktop and phone widths using fictional entries and a temporary browser profile. Playwright is only used for testing.
 
 Commit the tested sources and push to `main`. The Browser tool workflow checks the application and publishes the generated site using GitHub Pages (Actions source). Do not commit `dist/`. Verify the published app with `python3 tests/browser_smoke.py --live`. Follow the [CoolCode lifecycle](https://github.com/jsdyer/jsdyer.github.io/blob/main/docs/tool-lifecycle.md) to synchronize the hub guide, catalogue metadata, repository audit, static scheduling declaration, visitor registration and sitemap.
+
+## Price checks
+
+The optional price check belongs to Deciding and Keeping purchases. Enter a seller-specific review date, SKU, purchase channel and new price. Confirm the seller, item and channel before comparing prices on the same tax and quantity basis. The difference is the original amount minus the lower offer, in cents. It neither predicts eligibility nor changes the pending refund total. Store the offer source in Notes. Calendar export includes the review date and item name, excluding prices, notes and SKU. Earlier version 1 backups load with blank review fields.
