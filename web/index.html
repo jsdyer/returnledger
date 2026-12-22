@@ -5,20 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="{{DESCRIPTION}}">
 <meta name="referrer" content="no-referrer">
-<title>Track returns, refunds and warranties · CoolCode</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.mjs"></script>
+<title>Track returns, refunds, warranties and price changes · CoolCode</title>
+<link rel="icon" href="{{ASSET_PREFIX}}icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#33245d">
+<link rel="stylesheet" href="{{ASSET_PREFIX}}style.css">
+<link rel="stylesheet" href="{{ASSET_PREFIX}}check.css">
+<script type="module" src="{{ASSET_PREFIX}}app.mjs"></script>
 {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
-<a class="skip" href="#main">Skip to ledger</a>
+<a class="skip" href="#main">Skip to workspace</a>
+<main id="main" data-no-coolcode-discovery>
+<!-- comparison -->
+<div id="desk">
 <header class="mast"><div class="wrap">
 <nav class="topline"><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="#privacy">Privacy &amp; backups</a></nav>
 <div class="heading">
 <div>
-<h1>{{TITLE}}</h1>
-<p class="intro">See what to send back, which refunds to check and when a warranty ends.</p>
+<h1 tabindex="-1">{{TITLE}}</h1>
+<p class="intro">Check for a price drop, track returns and see which refunds still need a follow-up.</p>
 {{COMMITMENTS}}
 </div>
 <svg class="parcel" aria-hidden="true" viewBox="0 0 226 150" fill="none" stroke="#231945" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -37,13 +42,15 @@
 </svg>
 </div>
 </div></header>
-<main id="main" class="wrap" data-no-coolcode-discovery>
+<div class="wrap">
 <noscript>This ledger needs JavaScript. Your records stay on this device unless you export them or open an external link.</noscript>
 <div class="stats" aria-label="Whole ledger totals">
 <div><span>Refunds pending · CAD</span><strong id="pending">$0.00</strong><small id="unknown"></small></div>
 <div><span id="dueLabel">Due soon</span><strong id="soon">0</strong></div>
 <div><span>Past due</span><strong id="overdue">0</strong></div>
 </div>
+<a id="startCheck" class="checkCta" href="{{ASSET_PREFIX}}price-drop/">
+<span><strong>Did the price drop?</strong> Match your receipt to the offer and set a separate reminder.</span><b>Check prices →</b></a>
 <div class="workspace">
 <section class="ledger" aria-labelledby="ledgerName">
 <div class="toolbar"><h2 id="ledgerName">Purchases</h2><button id="add" class="primary">+ Add purchase</button></div>
@@ -77,7 +84,7 @@
 </section>
 </aside>
 </div>
-<div id="notice" role="status" hidden></div>
+
 <!-- common-use-links -->
 <details class="how"><summary>How do the totals and dates work?</summary>
 <p>Totals cover the whole ledger in Canadian dollars, even while searching. Pending adds only the refund amounts for items awaiting credit. Enter the balance still owed if part has arrived. Missing amounts are flagged separately.</p>
@@ -85,6 +92,9 @@
 <p>Use the seller’s actual dates and check any time-of-day or shipping cutoffs. Past due means a date has passed while the item is still open. No seller policies, rights or outcomes are inferred.</p>
 <p>Your entries are processed here. Opening a policy link visits the site shown. Sitewide search and aggregate visit counts are separate from ledger entries. Avoid sensitive information such as card numbers.</p>
 </details>
+</div>
+</div>
+<div id="notice" role="status" hidden></div>
 </main>
 <footer class="wrap foot"><span>By Jeffrey Dyer</span><a href="{{SOURCE_URL}}">Source &amp; instructions</a>{{ISSUE_LINK}}</footer>
 <dialog id="modal" aria-labelledby="title">
@@ -114,9 +124,9 @@
 <label>Item number or SKU<input name="sku" maxlength="70"></label>
 <label>Purchase channel<select name="channel"><option value="">Unknown</option><option value="store">In store</option><option value="online">Online</option><option value="marketplace">Marketplace</option><option value="other">Other</option></select></label>
 </div>
-<label>Same seller, item and channel?<select name="match"><option value="">Still checking</option><option value="same">Yes, all three match</option><option value="different">No, something differs</option></select></label>
+<label id="quickMatch">Same seller, item and channel?<select name="match"><option value="">Still checking</option><option value="same">Yes, all three match</option><option value="different">No, something differs</option></select></label>
 <output id="offerPreview" role="status"></output>
-<p class="hint">Keep the date and source of the offer in Notes. Clear the check date after reviewing it. A discount is never added to refunds automatically.</p>
+<p class="hint">Open the saved entry and choose Compare price to record evidence, check each detail and print. Clear the check date after reviewing it. A discount is never added to refunds automatically.</p>
 </fieldset>
 <label>Seller’s policy link<input name="url" type="url" maxlength="1000" placeholder="https://…"></label>
 <label>Notes<textarea name="notes" rows="2" maxlength="3000" spellcheck="false" placeholder="Tracking reference, last contact or next step"></textarea></label>
@@ -133,7 +143,7 @@
 <span class="identity"><strong></strong><span class="store"></span><span class="stage"></span></span>
 <span class="next"><b></b><span></span></span><span class="chevron" aria-hidden="true">⌄</span></summary>
 <div class="details"><p class="purchase"></p><p class="offer-result" hidden></p><p class="notes"></p>
-<div class="links"><a class="policy" target="_blank" rel="noopener noreferrer">Seller policy ↗</a><a class="receipt" download="receipt.jpg">Receipt photo</a><button class="edit">Edit entry</button></div></div>
+<div class="links"><a class="policy" target="_blank" rel="noopener noreferrer">Seller policy ↗</a><a class="receipt" download="receipt.jpg">Receipt photo</a><button class="compare">Compare price</button><button class="edit">Edit entry</button></div></div>
 </details>
 </template>
 </body></html>

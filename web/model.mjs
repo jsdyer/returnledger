@@ -21,11 +21,16 @@ export function cents(value) {
   return Number(units)*100 + Number(fraction.padEnd(2,'0'));
 }
 
+// Extra fields are optional in every earlier v1 backup.
+export const offerFields = {sheet:3,offerStore:100,offerSku:70,offerChannel:20,seen:10,cutoff:10,
+  basis:3,policyRead:3,evidence:160,terms:240};
+const dateFields = {...dateLabels, seen:'Offer date',cutoff:'Price adjustment cutoff'};
+export const channels={store:'In store',online:'Online',marketplace:'Marketplace',other:'Other'};
 export function validate(input) {
   const record = {};
   for(const [key,max] of Object.entries({id:64,name:100,store:100,status:12,purchased:10,returns:10,promised:10,
-    review:10,currentPrice:11,sku:70,channel:20,match:12,warranty:10,price:11,refund:11,url:1000,notes:3000,receipt:4000000})) {
-    const optional=['review','currentPrice','sku','channel','match'].includes(key);
+    review:10,currentPrice:11,sku:70,channel:20,match:12,warranty:10,price:11,refund:11,url:1000,notes:3000,receipt:4000000,...offerFields})) {
+    const optional=Object.hasOwn(offerFields,key) || ['review','currentPrice','sku','channel','match'].includes(key);
     const t=optional && input?.[key]===undefined ? '' : input?.[key];
     if(typeof t!=='string' || t.length>max || /[\x00-\x08\x0B-\x1F\x7F]/.test(t) ||
        (key!=='notes' && /[\t\n]/.test(t))) throw Error('Invalid or missing field — '+key+'.');
@@ -35,17 +40,21 @@ export function validate(input) {
   if(!/^[a-zA-Z0-9-]+$/.test(r.id) || !Object.hasOwn(statuses,r.status)) throw Error('Invalid item ID or status.');
   if(!r.name || !r.store) throw Error('Give the item and store a name.');
   if(!r.purchased) throw Error('Choose a purchase date.');
-  for(const key of ['purchased',...Object.keys(dateLabels)]) {
+  for(const key of ['purchased',...Object.keys(dateFields)]) {
     const value=r[key];
     if(value && (!/^[1-9]\d{3}-\d\d-\d\d$/.test(value) || !Number.isFinite(Date.parse(value)) || shift(value,0)!==value))
       throw Error('Use a real calendar date and a four-digit year.');
-    if(value && value<r.purchased) throw Error(dateLabels[key]+' cannot be before the purchase date.');
+    if(value && value<r.purchased) throw Error(dateFields[key]+' cannot be before the purchase date.');
   }
   if(r.price) cents(r.price);
   if(r.refund) cents(r.refund);
   if(r.currentPrice)cents(r.currentPrice);
-  if(!['','store','online','marketplace','other'].includes(r.channel) ||
+  for (const key of ['sheet','basis','policyRead']) {
+    if(!['','yes'].includes(r[key])) throw Error('Invalid comparison flag.');
+  }
+  if([r.channel,r.offerChannel].some(c=>c && !Object.hasOwn(channels,c)) ||
      !['','same','different'].includes(r.match))throw Error('Check the purchase channel and offer match.');
+  if(r.sheet)r.match=matchState(r).match;
   if(r.url) {
     const link=URL.canParse(r.url) && new URL(r.url);
     if(!link || link.protocol!=='https:' || link.username || link.password || !/^https:\/\//i.test(r.url))
@@ -57,12 +66,12 @@ export function validate(input) {
 }
 
 export function blank(id, base) {
-  return {id,name:'',store:'',status:'decide',purchased:base,price:'',refund:'',url:'',returns:'',promised:'',warranty:'',review:'',currentPrice:'',sku:'',channel:'',match:'',notes:'',receipt:''};
+  return {...Object.fromEntries(Object.keys(offerFields).map(k=>[k,''])),id,name:'',store:'',status:'decide',purchased:base,price:'',refund:'',url:'',returns:'',promised:'',warranty:'',review:'',currentPrice:'',sku:'',channel:'',match:'',notes:'',receipt:''};
 }
 export function example(base,list=samples) {
   return list.map((sample,i)=>{
     const r={...blank('example-'+i,base),...sample};
-    for(const k of ['purchased', ...Object.keys(dateLabels)]) if(typeof r[k]==='number') r[k]=shift(base,r[k]);
+    for(const k of ['purchased', ...Object.keys(dateFields)]) if(typeof r[k]==='number') r[k]=shift(base,r[k]);
     return validate(r);
   });
 }
@@ -101,7 +110,7 @@ export function select(items,filter,term,base) {
     }
   };
   const sortDate=i=>deadlines(i)[0]?.date || (finished(i)?'z':'y');
-  return items.filter(i=>test(i) && [i.name,i.store,i.notes,i.sku].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
+  return items.filter(i=>test(i) && [i.name,i.store,i.notes,i.sku,i.offerSku,i.offerStore,i.evidence,i.terms].join(' ').toLowerCase().includes(term.toLowerCase().trim()))
     .sort((a,b)=>sortDate(a).localeCompare(sortDate(b)) || b.purchased.localeCompare(a.purchased));
 }
 
@@ -149,7 +158,39 @@ export function calendar(items,now=new Date()) {
   return lines.map(fold).join('\r\n')+'\r\n';
 }
 
+export function matchState(item) {
+  const pairs=[['Seller',item.store,item.offerStore],['Model or SKU',item.sku,item.offerSku],
+    ['Channel',item.channel,item.offerChannel]];
+  const rows=pairs.map(([label,left,right])=>({
+    label, state:!left||!right?'Missing':left!==right?'Differs':label==='Channel'&&left==='other'?'Check':'Same'
+  }));
+  const match=rows.some(r=>r.state==='Differs')?'different':
+    rows.every(r=>r.state==='Same')&&item.basis==='yes'?'same':'';
+  return {rows,match};
+}
+
+// A review is a reminder. Only a supplied adjustment cutoff can put the request past its window.
+export function compare(item,base=today()){
+  const {rows,match}=matchState(item);
+  const result=(headline,reason,amount=null)=>({rows,match,headline,reason,amount});
+  if(match==='different')return result('Check the offer',
+    rows.filter(r=>r.state==='Differs').map(r=>r.label+' differs.').join(' ')+' Confirm the details with the seller before comparing.');
+  if(!item.price||!item.currentPrice)return result('Add both prices','Enter the price paid and the new price in Canadian dollars.');
+  const difference=cents(item.price)-cents(item.currentPrice);
+  if(match!=='same')return result('Confirm details','Match the seller, model and channel, then confirm the quantity and tax basis.');
+  if(!item.purchased||!item.seen)return result('Add both dates','Enter the purchase date and the date you saw the offer.');
+  if(item.seen<item.purchased||item.seen>base)return result('Check the dates','Use an offer seen between the purchase date and today.');
+  if(difference<=0)return result('No price drop','The offer is at least as much as you paid.');
+  if(item.cutoff&&item.cutoff<base)return result('Past the cutoff','The adjustment date you entered has passed. Ask the seller about your options.');
+  if(item.policyRead!=='yes')return result('Check the policy','Verify the time limit, exclusions and offer conditions with your seller.');
+  return result(money(difference),'Possible difference in CAD. The seller decides whether to issue a credit.',difference);
+}
+
 export function offerText(item){
+  if(item.sheet){
+    const result=compare(item);
+    return result.headline+' · '+result.reason;
+  }
   if(!item.currentPrice)return '';
   if(!item.price)return 'Add the original price to compare.';
   const difference=cents(item.price)-cents(item.currentPrice);

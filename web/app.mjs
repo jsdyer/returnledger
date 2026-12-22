@@ -1,3 +1,4 @@
+import {mountCheck} from './check.mjs';
 import {limits} from './config.mjs';
 import {today, days, money, cents, blank, example, validate, totals, select, statuses, deadlines,
   finished, backup, restore, calendar, storageKey, offerText} from './model.mjs';
@@ -69,6 +70,7 @@ function itemView(item,base) {
   }
   find('.receipt').hidden=!item.receipt;
   if(item.receipt) find('.receipt').href=item.receipt;
+  find('.compare').onclick=()=>checker.open(item,examples);
   find('.edit').onclick=()=>openItem(item);
   return node;
 }
@@ -143,6 +145,7 @@ function openItem(item) {
   for(const [key,value] of Object.entries(record)) {
     if(form.elements.namedItem(key)) form.elements.namedItem(key).value=value;
   }
+  $('quickMatch').hidden=!!record.sheet;
   $('remove').hidden=!item;
   $('formError').textContent='';
   $('storedPhoto').hidden=!record.receipt;
@@ -155,7 +158,8 @@ function openItem(item) {
 function previewOffer(){
   try{
     const values=Object.fromEntries(['price','currentPrice','match'].map(k=>[k,form.elements.namedItem(k).value.trim()]));
-    $('offerPreview').textContent=offerText(values);
+    $('offerPreview').textContent=edit?.record.sheet?
+      'Use Compare price on the saved item to verify both offers.':offerText(values);
   }catch{$('offerPreview').textContent='Check both prices and use up to two decimal places.';}
 }
 form.addEventListener('input',previewOffer);
@@ -202,7 +206,12 @@ form.onsubmit=async event=>{
   try {
     const receipt=photo?await receiptPhoto(photo):current.receipt;
     if(edit!==current) return;
-    const item=validate({...fields,id:current.record.id,receipt});
+    const record={...current.record,...fields,receipt};
+    if(record.sheet && ['sku','store','channel','url','purchased','name','price','currentPrice'].some(key=>current.record[key]!==record[key])){
+      record.policyRead='';
+      record.basis='';
+    }
+    const item=validate(record);
     const prev=current.sample?demo:purchases;
     const list=current.isNew?[item,...prev]:prev.map(i=>i.id===item.id?item:i);
     if(current.sample) {
@@ -263,6 +272,16 @@ try {
   const stored=localStorage.getItem(storageKey);
   if(stored!==null){purchases=restore(stored);saved=stored;examples=false}
 } catch {notify('Saved data could not be opened. Nothing was overwritten. Restore a backup or use this tab only.')}
+const checker=mountCheck({
+  download,isSaving:()=>saved!==null,
+  save(item,mode){
+    const list=mode==='demo'?demo:purchases;
+    const next=mode==='new'?[item,...list]:list.map(i=>i.id===item.id?item:i);
+    if(mode==='demo'){backup(next);demo=next;draw()}
+    else replace(next);
+    notify(mode==='demo'?'Example updated.':saved===null?'Comparison saved in this tab. Back up before leaving.':'Comparison saved in this browser.');
+  }
+});
 let base=today();
-setInterval(()=>{if(today()!==base){base=today();draw()}},60000);
+setInterval(()=>{if(today()!==base){base=today();draw();checker.refresh()}},60000);
 draw();

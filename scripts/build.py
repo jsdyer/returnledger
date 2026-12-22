@@ -110,11 +110,19 @@ def build(root=ROOT):
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
         common = read_common_pages(root)
-        links = ' · '.join(f'<a href="./{entry["slug"]}/">{escape(entry["title"])}</a>' for entry in common)
+        # Both routes contain both views so a visitor can switch in memory.
+        # Never pass purchase fields via a query string, a fragment or a shared storage key.
+        worksheet = "price-drop"
+        if any(entry["slug"] == worksheet for entry in common):
+            panel = root / "common-pages" / "price-drop.html"
+            if panel.is_symlink():
+                raise ValueError("The price panel must not be a symlink")
+            page = page.replace("<!-- comparison -->", panel.read_text(encoding="utf-8"))
+        links = ' · '.join(f'<a href="./{entry["slug"]}/">{escape(entry["title"])}</a>' for entry in common if entry["slug"] != worksheet)
         marker = "<!-- common-use-links -->"
         if common and marker not in page:
             raise ValueError("Add the common-use-links marker to the main page")
-        page = page.replace(marker, f'<nav aria-label="Common uses">{links}</nav>' if common else "")
+        page = page.replace(marker, f'<nav aria-label="Common uses">{links}</nav>' if links else "")
         index.write_text(render_page(page, tool, "./"), encoding="utf-8")
         for entry in common:
             directory = stage / entry["slug"]
@@ -126,7 +134,14 @@ def build(root=ROOT):
                 raise ValueError("Common-use HTML must not be a symlink")
             preset = dict(tool, title=entry["title"], description=entry["description"],
                           url=f'{tool["url"]}{entry["slug"]}/')
-            body = render_page(definition.read_text(encoding="utf-8"), preset, "../")
+            if entry["slug"] == worksheet:
+                active = page.replace('<div id="desk">', '<div id="desk" hidden>')
+                active = active.replace('<section id="pricePage" hidden>', '<section id="pricePage">')
+                active = active.replace('<h1 tabindex="-1">{{TITLE}}</h1>', '<h1 tabindex="-1">Return Ledger</h1>')
+                active = re.sub('<title>[^<]+</title>', '<title>{{TITLE}} · Return Ledger · CoolCode</title>', active)
+                body = render_page(active, preset, "../")
+            else:
+                body = render_page(definition.read_text(encoding="utf-8"), preset, "../")
             (directory / "index.html").write_text(body, encoding="utf-8")
         if is_coolcode(tool):
             finish_navigation(stage)

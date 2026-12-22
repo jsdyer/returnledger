@@ -1,9 +1,9 @@
 # Return Ledger
 
-[Open Return Ledger](https://coolcode.ca/returnledger/) to track purchases, return windows, refund check dates and warranties in your browser. By Jeffrey Dyer.
+[Open Return Ledger](https://coolcode.ca/returnledger/) to compare a price drop and track purchases, return windows, refund check dates and warranties in your browser. By Jeffrey Dyer.
 
 <!-- coolcode:guide -->
-Open the example desk lamp, choose Edit entry and change Awaiting refund to Refund received. The pending amount drops from $74.50 to zero. Your first purchase starts a separate ledger. Back up before leaving or opt into browser storage.
+Try the price drop check. The same mixer at $229.99 and $179.99 gives a possible $50 difference. Change the offer’s model and the amount disappears. Set a separate review date and print the comparison without adding a refund.
 <!-- /coolcode:guide -->
 
 ## Track a purchase
@@ -13,10 +13,10 @@ Open the example desk lamp, choose Edit entry and change Awaiting refund to Refu
 
    | Status | Active calendar dates |
    | --- | --- |
-   | Deciding | Return by and warranty end |
+   | Deciding | Return by, price check and warranty end |
    | To send back | Return by |
    | Awaiting refund | Check refund |
-   | Keeping | Warranty end |
+   | Keeping | Price check and warranty end |
    | Refund received or Closed | None |
 
 3. Open a row to see its details and edit it. The first active date controls its position and urgency. A past date stays visible until you change the status or date. A date does not prove whether a return is possible or a refund is late. Check time-of-day cutoffs, shipping requirements and policies with the seller.
@@ -24,13 +24,25 @@ Open the example desk lamp, choose Edit entry and change Awaiting refund to Refu
 
 The starter items are fictional. Their dates move relative to your local date. You can edit or export them separately. Start empty, add your first purchase, or restore your own backup to leave the example.
 
+## Check a price drop
+
+[Try the price comparison](https://coolcode.ca/returnledger/price-drop/). These two routes share the same in-memory workspace. Use the on-page links to change views without reloading. The example is fictional and separate from your own ledger.
+
+1. Change the offer's model number. The dollar amount disappears. Restore the model to compare $229.99 paid with $179.99 advertised, both before tax. The $50 difference does not imply eligibility, approval or a pending refund.
+2. Choose **Use my receipt** for an empty worksheet, or open **Compare price** on a purchase. Match the seller, model or SKU and sales channel. Text must match exactly after trimming outer spaces. The same name alone cannot verify who sold an item. Confirm the variant, quantity, taxes and fees yourself. **Other** and **Unknown** channels require more information. For a different seller, check the original retailer's competitor matching terms.
+3. Record where and when you saw the offer. Keep the receipt and the original flyer or screenshot. Supply an optional policy link and any relevant exclusions. Read the current policy and confirm it. The sheet shows a positive price difference only when details agree and a supplied cutoff has not passed. With no cutoff, it shows that the date is unknown. Check time of day and store hours. No date or eligibility rule is inferred.
+4. Choose a **Remind me on** date separately from the store's adjustment cutoff and return window. **Export reminder** downloads just that review event. Your calendar handles notifications. Only Deciding and Keeping purchases have active review dates. Check for a reminder that falls after the cutoff or in the past.
+5. **Print comparison** produces a short receipt and offer sheet with the terms, evidence, dates and policy host. It excludes general notes, photos, other entries and the full link. Check the preview before sharing. **Add to ledger** creates a Deciding purchase. Updating a comparison preserves the other purchase fields including status, return, warranty, notes and any photo. To attach a receipt or update a return date, use **Edit entry**. The original quick comparison remains available on purchases without a detailed sheet.
+
+The [Costco.ca adjustment page](https://customerservice.costco.ca/app/answers/answer_view/a_id/1017251) and [Best Buy Canada instructions](https://www.bestbuy.ca/en-ca/help/paying-and-purchasing/low-price-guarantee) were reviewed December 22, 2026. They illustrate why the channel matters. Read each seller's current conditions before submitting a request. These links open manually. The tool does not collect prices, check eligibility, send requests or follow orders.
+
 ## Back up and restore
 
 - Your entries stay in memory by default. Closing or refreshing the tab loses them. **Back up** downloads a plain JSON file with the complete ledger, including notes, links, and any saved receipt copies. **Restore** checks its format and contents before asking whether to replace the ledger. Only restore backups you trust. Confirm you have a usable copy before clearing anything.
 - After leaving the example, **Save in this browser** opts into persistent local storage at `coolcode:returnledger:records-v1`. **Stop saving** removes that stored copy and keeps your current tab open. **Clear my ledger** clears the active list and the associated local copy. Files you downloaded are independent.
 - Records and backups are unencrypted. Anyone using the same browser profile and scripts on the shared coolcode.ca origin can potentially access stored entries. Keep sensitive details and payment information out. Site data can be cleared, especially in private browsing. Use one tab for edits. If a saved copy changes in another tab or the browser runs out of space, download your current backup before reloading.
 - Local JSON backups support up to 1,000 entries and 24 MB. Browser storage quotas can be considerably smaller. Optional receipts are JPEG, PNG or WebP files up to 8 MB. The browser generates a JPEG copy with a maximum long edge of 1,500 pixels. Check legibility and keep your original.
-- The ledger does no web lookups. Opening the seller link visits its destination. Sitewide CoolCode search and aggregate page counts are separate from purchase inputs. Avoid entering private details in the sitewide search.
+- The ledger does no web lookups. Opening seller or policy links visits those destinations. No purchase information is put in a page URL or shared with other tools. Earlier version 1 backups restore with blank comparison fields. Sitewide CoolCode search and aggregate page counts are separate from purchase inputs. Avoid entering private details in the sitewide search.
 
 ## Calendar export
 
@@ -40,13 +52,13 @@ To try a transfer, export the example, open [Calendar Repair](https://coolcode.c
 
 ## Expand or customize
 
-Edit `web/config.mjs` to change the near-term window, image and backup limits, or starter data. Example dates are integer day offsets from today. To add another item inside the samples array, use a row such as
+Edit `web/config.mjs` to change the near-term window, image and backup limits, or starter data, including the priceSample mixer. Example dates are integer day offsets from today. To add another item inside the samples array, use a row such as
 
 ```js
 {name:'Kettle', store:'Example Market', purchased:-5, price:'60.00', status:'decide', returns:9, warranty:360}
 ```
 
-The browser derives counts, dates and totals from the records. Keep storage limits compatible with existing backups. The versioned schema, date handling and iCalendar writer live in `web/model.mjs`. The interface uses `web/app.mjs`, `web/index.html` and `web/style.css`.
+The browser derives counts, dates and totals from the records. Keep storage limits compatible with existing backups. The versioned schema, date handling and iCalendar writer live in `web/model.mjs`. The ledger uses `web/app.mjs`, `web/index.html` and `web/style.css`. The comparison uses `web/check.mjs`, `web/check.css` and the worksheet panel in `common-pages/price-drop.html`. Review the merchant URLs and the displayed source date in that panel before publishing revisions. The builder uses `common-pages/manifest.json` for the worksheet route and its search metadata. Both pages include both panels to preserve state without sending data or saving a draft in shared storage.
 
 ## Test and publish
 
@@ -65,7 +77,3 @@ python3 -m http.server 8000 --directory dist
 Open http://localhost:8000/ for local preview. For an installed Chromium set `CHROMIUM_PATH` to the executable. The UI tests exercise a project subpath at desktop and phone widths using fictional entries and a temporary browser profile. Playwright is only used for testing.
 
 Commit the tested sources and push to `main`. The Browser tool workflow checks the application and publishes the generated site using GitHub Pages (Actions source). Do not commit `dist/`. Verify the published app with `python3 tests/browser_smoke.py --live`. Follow the [CoolCode lifecycle](https://github.com/jsdyer/jsdyer.github.io/blob/main/docs/tool-lifecycle.md) to synchronize the hub guide, catalogue metadata, repository audit, static scheduling declaration, visitor registration and sitemap.
-
-## Price checks
-
-The optional price check belongs to Deciding and Keeping purchases. Enter a seller-specific review date, SKU, purchase channel and new price. Confirm the seller, item and channel before comparing prices on the same tax and quantity basis. The difference is the original amount minus the lower offer, in cents. It neither predicts eligibility nor changes the pending refund total. Store the offer source in Notes. Calendar export includes the review date and item name, excluding prices, notes and SKU. Earlier version 1 backups load with blank review fields.

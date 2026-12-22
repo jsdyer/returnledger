@@ -1,7 +1,7 @@
 {
   "id": "returnledger",
   "title": "Return Ledger",
-  "description": "Track return windows, expected refunds and warranty dates. Export deadlines to your calendar or keep a private backup.",
+  "description": "Compare a price drop with your receipt, track returns, refunds and warranties, and export calendar reminders.",
   "category": "money",
   "tags": [
     "returns",
@@ -13,7 +13,13 @@
     "ICS",
     "deadlines",
     "shopping",
-    "local backup"
+    "local backup",
+    "price drop",
+    "price match",
+    "price adjustment",
+    "SKU",
+    "seller policy",
+    "receipt comparison"
   ],
   "icon": "receipt-text",
   "url": "/returnledger/",

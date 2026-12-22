@@ -1,0 +1,109 @@
+<section id="pricePage" hidden>
+<header class="checkHeader">
+<div class="wrap">
+<nav class="topline"><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{ASSET_PREFIX}}" id="toDesk">My return ledger →</a></nav>
+<div class="checkLead">
+<div>
+<p class="kicker">Return Ledger &nbsp; / &nbsp; After checkout</p>
+<h1 tabindex="-1">Price drop check</h1>
+<p class="intro">Compare a lower offer with your receipt. Take the details to the seller before the adjustment window closes.</p>
+{{COMMITMENTS}}
+</div>
+<svg aria-hidden="true" viewBox="0 0 314 158" fill="none" stroke="#211842" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<g transform="rotate(-11 96 85)">
+<path d="M37 18h117v113l-9 9-10-9-10 9-10-9-10 9-10-9-10 9-10-9-10 9-10-9-10 9-8-9z" fill="#211842" transform="translate(0 7)"/>
+<path d="M37 18h117v113l-9 9-10-9-10 9-10-9-10 9-10-9-10 9-10-9-10 9-10-9-10 9-8-9z" fill="#fffdf3"/>
+<path d="M54 36h43m-43 13h74m-74 12h41m20 0h13M54 74h39m22 0h13m-74 14h74" stroke="#726095"/>
+<path d="M54 102h58m-58 7h45" stroke-width="5"/>
+</g>
+<path d="M252 55q4-55 37-39t-35 59" stroke="#f0b7ff"/>
+<g transform="rotate(12 200 85)">
+<path d="M124 41H230l46 43-46 43H124q-10 0-10-10V51q0-10 10-10Z" fill="#211842" transform="translate(3 7)"/>
+<path d="M124 41H230l46 43-46 43H124q-10 0-10-10V51q0-10 10-10Z" fill="#dbff75"/>
+<circle cx="249" cy="84" r="6" fill="#33245d"/>
+<path d="M150 101l35-36" stroke-width="7"/>
+<g fill="#fc8268"><circle cx="152" cy="72" r="8"/><circle cx="183" cy="96" r="8"/></g>
+<path d="M213 64v39m-12-12 12 12 12-12" stroke-width="6"/>
+</g>
+<path d="M19 51v12m-6-6h12M195 4v20m-10-10h20m78 112v17m-9-9h18" stroke="#ffafa5"/>
+</svg>
+</div>
+</div>
+</header>
+<div class="wrap checkBody">
+<noscript>Enable JavaScript to compare prices, print your receipt details and create a reminder.</noscript>
+<div class="exampleBar">
+<span id="modeText">Fictional example · Try changing the offer’s model number.</span>
+<div><button id="tryMismatch">Different model</button> <button id="ownPrices">Use my receipt</button> <button id="loadSample" hidden>Try example</button></div>
+</div>
+<div class="sheetGrid">
+<div id="worksheet">
+<section class="sheetCard">
+<div class="sectionTop"><h2>Compare the details</h2><button id="copyReceipt" class="textbutton">Copy seller, model &amp; channel →</button></div>
+<label>Item<input data-field="name" maxlength="100" placeholder="Item on your receipt"></label>
+<div class="compareGrid">
+<div class="colTitle">Receipt</div><div class="colTitle offerCol">New offer</div>
+<label>Paid (CAD)<input inputmode="decimal" data-field="price" maxlength="11" placeholder="0.00"></label>
+<label>Advertised (CAD)<input inputmode="decimal" data-field="currentPrice" maxlength="11" placeholder="0.00"></label>
+<label>Sold by<input data-field="store" maxlength="100"></label>
+<label>Offer seller<input data-field="offerStore" maxlength="100"></label>
+<label>Model or SKU<input data-field="sku" maxlength="70"></label>
+<label>Offer model or SKU<input data-field="offerSku" maxlength="70"></label>
+<label>Purchase channel<select data-field="channel"></select></label>
+<label>Offer channel<select data-field="offerChannel"></select></label>
+<label>Bought on<input type="date" data-field="purchased"></label>
+<label>Offer seen on<input type="date" data-field="seen"></label>
+</div>
+<label class="tick"><input type="checkbox" data-field="basis">I checked the variant, quantity, tax treatment and extra charges. Both prices use the same basis.</label>
+</section>
+<section class="sheetCard">
+<h2>Save your evidence</h2>
+<p class="hint">Keep your original receipt and a dated screenshot or flyer. Leave out account details and order numbers.</p>
+<label>Where you saw the offer<input data-field="evidence" maxlength="160" placeholder="Flyer page, shelf label or screenshot name"></label>
+<label>Terms or exclusions<input data-field="terms" maxlength="240" placeholder="What does this seller require?"></label>
+<label>Seller’s policy link<input type="url" data-field="url" maxlength="1000" placeholder="https://…"></label>
+<p class="hint"><a id="openTerms" rel="noopener noreferrer" target="_blank" hidden></a></p>
+<div class="compareGrid">
+<label>Adjustment cutoff<input type="date" data-field="cutoff"></label>
+<label>Remind me on<input type="date" data-field="review"></label>
+</div>
+<p class="hint">Enter the seller’s actual adjustment cutoff if known. The reminder is a day you choose. Neither date changes your return or warranty deadline.</p>
+<label class="tick"><input type="checkbox" data-field="policyRead">I checked the policy, dates and exclusions for this purchase.</label>
+<div class="policies">
+<h3>Check a Canadian store’s policy</h3>
+<p><a href="https://customerservice.costco.ca/app/answers/answer_view/a_id/1017251" rel="noopener noreferrer" target="_blank">Costco.ca terms and request form ↗</a> · For online orders. Ask at the original warehouse for in-store purchases.</p>
+<p><a href="https://www.bestbuy.ca/en-ca/help/paying-and-purchasing/low-price-guarantee" rel="noopener noreferrer" target="_blank">Best Buy Canada instructions ↗</a> · Check your order details for an online purchase. Bring an in-store receipt and proof of the offer to the store.</p>
+<p class="hint">Reviewed December 22, 2026. Check current terms before requesting a credit. External links open separately without your entries.</p>
+</div>
+</section>
+</div>
+<aside class="slip" aria-label="Price comparison result">
+<div class="slipMain">
+<div id="liveResult" tabindex="-1" aria-live="polite" aria-atomic="true">
+<p class="kicker" id="answerLabel">Possible difference · CAD</p>
+<strong id="answer"></strong>
+<p id="reason"></p>
+</div>
+<ol id="matchRows"></ol>
+<div id="timer"> </div>
+<div id="actionError" role="alert"></div>
+<div class="printActions">
+<button id="paper" class="primary">Print comparison</button>
+<button id="reviewIcs">Export reminder (.ics)</button>
+<button id="keepSheet">Add to ledger</button>
+</div>
+<p class="hint" id="sheetNote"></p>
+<p class="hint">Printing includes the evidence and terms you type. Calendar files contain just the item and review date. Set alerts in your calendar.</p>
+</div>
+</aside>
+</div>
+<button id="mobileAnswer" aria-label="Jump to comparison"></button>
+<section class="reading">
+<h2>What can I ask for?</h2>
+<p>If you paid $229.99 and found the same mixer for $179.99 before tax, the difference is $50. A similar model, different seller or warehouse-only promotion may have different terms. Check each detail before asking for a credit.</p>
+<p>This worksheet checks a price drop from the same seller. It compares the text you enter and never contacts the store. A possible credit stays out of your pending refund total. There is no automatic price monitoring.</p>
+<p>Related tools · <a href="https://coolcode.ca/cardreceipt/" target="_blank" rel="noopener noreferrer">Compare card rewards</a> · <a href="https://coolcode.ca/dutycheck/" target="_blank" rel="noopener noreferrer">Review import charges</a> · <a href="https://coolcode.ca/calendarrepair/" target="_blank" rel="noopener noreferrer">Check a calendar file</a></p>
+</section>
+</div>
+<div id="paperCopy"></div>
+</section>

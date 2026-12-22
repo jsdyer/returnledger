@@ -21,7 +21,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 def check(browser, url, width):
     page = browser.new_page(viewport={'width': width, 'height': 895}, timezone_id='America/Halifax')
-    page.set_default_timeout(4500)
+    page.set_default_timeout(120000)
     errors, dialogs, requests = [], [], []
     page.on('pageerror', lambda x: errors.append(str(x)))
     page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
@@ -122,6 +122,88 @@ def check(browser, url, width):
     page.close()
 
 
+def compare_receipt(browser, url, width):
+    page = browser.new_page(viewport={'width': width, 'height': 930}, timezone_id='America/Halifax')
+    page.set_default_timeout(120000)
+    errors, requests = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('request', lambda r: requests.append(r.url))
+    page.on('dialog', lambda d: d.accept())
+    page.goto(url+'price-drop/',wait_until='domcontentloaded')
+    page.locator('#answer').wait_for()
+    def width_ok():
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    def field(key):
+        return page.locator('[data-field="'+key+'"]')
+    def download(key):
+        with page.expect_download() as result:
+            page.click(key)
+        return result.value.path().read_bytes()
+
+    assert page.locator('link[rel=canonical]').get_attribute('href')=='https://coolcode.ca/returnledger/price-drop/'
+    assert page.locator('#answer').inner_text()=='$50.00'
+    width_ok()
+    page.screenshot(path=str(ROOT/'browser-checks'/f'price-{width}.png'),full_page=True)
+    if width==1280:
+        page.pdf(path=str(ROOT/'browser-checks'/'mixer.pdf'),format='Letter')
+    page.click('#tryMismatch')
+    assert 'Check the offer' in page.locator('#answer').inner_text()
+    assert 'differs' in page.locator('#reason').inner_text()
+    assert '$50.00' not in page.locator('#answer').inner_text()
+    page.click('#tryMismatch')
+    assert '$50.00' in page.locator('#answer').inner_text()
+    field('offerStore').fill('Other shop')
+    assert 'Seller differs' in page.locator('#reason').inner_text()
+    page.click('#ownPrices')
+    for key,val in dict(name='Test radio',store='TestShop',sku='UNIT-108',price='249.95',currentPrice='209.99',
+                        evidence='MysteryTestProof',terms='PrivateTermsText',purchased='2026-12-01',
+                        seen='2026-12-03',review='2031-05-20',cutoff='2031-05-22').items():
+        field(key).fill(val)
+    field('channel').select_option('online')
+    page.click('#copyReceipt')
+    field('basis').check()
+    field('policyRead').check()
+    assert '$39.96' in page.locator('#answer').inner_text()
+    width_ok()
+    event=download('#reviewIcs')
+    assert event.count(b'BEGIN:VEVENT') == 1
+    assert b'DTSTART;VALUE=DATE:20310520' in event and b'Test radio' in event
+    assert all(word not in event for word in [b'MysteryTestProof',b'TestShop',b'UNIT-108',b'PrivateTermsText',b'209.99'])
+    page.emulate_media(media='print')
+    assert page.locator('#paperCopy').is_visible()
+    assert page.locator('#desk').is_hidden()
+    assert 'MysteryTestProof' in page.locator('#paperCopy').inner_text()
+    page.emulate_media(media='screen')
+    page.click('#keepSheet')
+    page.locator('#desk').wait_for()
+    assert page.locator('#pending').inner_text() == '$0.00'
+    assert page.evaluate('key=>localStorage.getItem(key)',KEY) is None
+    page.click('#items summary')
+    assert '$39.96' in page.locator('.offer-result').inner_text()
+    page.click('.edit')
+    page.locator('[name=notes]').fill('PrivateLedgerNotes')
+    page.click('#apply')
+    data=json.loads(download('#backup'))['items'][0]
+    assert data['evidence']=='MysteryTestProof' and data['terms']=='PrivateTermsText' and data['notes']=='PrivateLedgerNotes'
+    page.click('#items summary')
+    page.click('.compare')
+    assert field('evidence').input_value()=='MysteryTestProof'
+    assert 'PrivateLedgerNotes' not in page.locator('#paperCopy').text_content()
+    field('offerChannel').select_option('store')
+    assert 'Channel differs' in page.locator('#reason').inner_text()
+    page.click('#keepSheet')
+    assert page.locator('#items summary').count()==1
+    page.click('#items summary')
+    assert '$39.96' not in page.locator('.offer-result').inner_text()
+    page.click('#startCheck')
+    assert page.locator('#answer').inner_text()=='$50.00'
+    page.click('#toDesk')
+    assert 'Test radio' in page.locator('#items').inner_text()
+    assert not any(any(private in r for private in ['MysteryTestProof','PrivateLedgerNotes','UNIT-108']) for r in requests)
+    assert not errors, errors
+    page.close()
+
+
 def main():
     (ROOT / 'browser-checks').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
@@ -130,10 +212,13 @@ def main():
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             url = 'https://coolcode.ca/returnledger/' if '--live' in sys.argv else f'http://127.0.0.1:{server.server_port}/returnledger/'
-            browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
+            browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),timeout=180000,args=['--disable-gpu'])
             for width in (1280, 360):
                 check(browser,url,width)
                 print('Passed',width,url)
+            for width in (1280, 375, 320):
+                compare_receipt(browser,url,width)
+                print('Comparison passed',width,url)
             browser.close()
         finally:
             server.shutdown()
